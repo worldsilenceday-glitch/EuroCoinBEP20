@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "18"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Environment variables for Netlify (set these in Netlify dashboard)
+# NEXT_PUBLIC_BACKEND_URL = "https://your-backend-api.com"
+# NEXT_PUBLIC_BSC_RPC_URL = "https://bsc-dataseed.binance.org/"
+# NEXT_PUBLIC_TOKEN_ADDRESS = "0xYourDeployedTokenAddress"
