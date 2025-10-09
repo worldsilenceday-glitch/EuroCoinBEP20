@@ -4,7 +4,22 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
 const compression = require('compression');
-require('dotenv').config();
+
+// Load environment variables
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+} else {
+  // In production (Render), environment variables are already set
+  console.log('🔧 Running in production mode - using Render environment variables');
+}
+
+// Debug environment variables (remove in production if needed)
+console.log('🔑 Environment variables status:');
+console.log(`   - NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
+console.log(`   - PRIVATE_KEY: ${process.env.PRIVATE_KEY ? '***SET***' : 'NOT SET'}`);
+console.log(`   - TOKEN_ADDRESS: ${process.env.TOKEN_ADDRESS || 'NOT SET'}`);
+console.log(`   - BSC_RPC_URL: ${process.env.BSC_RPC_URL ? 'SET' : 'NOT SET'}`);
+console.log(`   - PORT: ${process.env.PORT || 'NOT SET'}`);
 
 const balanceRoutes = require('./routes/balance');
 const transferRoutes = require('./routes/transfer');

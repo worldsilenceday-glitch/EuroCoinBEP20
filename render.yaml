@@ -1,0 +1,44 @@
+services:
+  # Backend API Service
+  - type: web
+    name: eurocoin-backend
+    env: node
+    plan: free
+    buildCommand: npm install && npx hardhat compile
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PRIVATE_KEY
+        fromService:
+          name: eurocoin-backend
+          type: env
+          key: PRIVATE_KEY
+      - key: BSC_TESTNET_RPC_URL
+        fromService:
+          name: eurocoin-backend
+          type: env
+          key: BSC_TESTNET_RPC_URL
+      - key: CONTRACT_ADDRESS
+        fromService:
+          name: eurocoin-backend
+          type: env
+          key: CONTRACT_ADDRESS
+
+  # Frontend DApp Service
+  - type: web
+    name: eurocoin-frontend
+    env: node
+    plan: free
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        value: https://eurocoin-backend.onrender.com
+      - key: NEXT_PUBLIC_CONTRACT_ADDRESS
+        fromService:
+          name: eurocoin-backend
+          type: env
+          key: CONTRACT_ADDRESS
