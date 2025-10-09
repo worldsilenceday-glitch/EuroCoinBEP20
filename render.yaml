@@ -14,7 +14,7 @@ services:
         value: "5d6fb02ced18b8086891fea02d4752048f3826422f36fd92e7e01015403e37e5"
         sync: false
       - key: BSC_RPC_URL
-        value: "https://data-seed-prebsc-1-s1.binance.org:8545/"
+        value: "https://bsc-testnet.publicnode.com"
         sync: false
       - key: TOKEN_ADDRESS
         value: "0x408Dd61cf9B364550Ab47a10F3f32d3754d9F38A"
