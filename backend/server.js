@@ -5,6 +5,100 @@ const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
 const compression = require('compression');
 
+// ============================================================================
+// 🚀 DEPLOYMENT DEBUG SUMMARY - INSTANTLY SHOWS DEPLOYMENT STATUS
+// ============================================================================
+
+function printDeploymentDebugSummary() {
+  console.log('\n' + '='.repeat(80));
+  console.log('🚀 EUROCOIN BEP20 - DEPLOYMENT DEBUG SUMMARY');
+  console.log('='.repeat(80));
+  
+  // Environment mode
+  console.log(`\n📋 ENVIRONMENT MODE:`);
+  console.log(`   Mode: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`   Platform: ${process.platform}`);
+  console.log(`   Node.js: ${process.version}`);
+  
+  // Critical environment variables check
+  console.log(`\n🔑 CRITICAL ENVIRONMENT VARIABLES:`);
+  
+  const criticalVars = [
+    { name: 'PRIVATE_KEY', required: true, format: '64 hex chars (no 0x)' },
+    { name: 'TOKEN_ADDRESS', required: true, format: '0x... (42 chars)' },
+    { name: 'BSC_RPC_URL', required: true, format: 'URL' },
+    { name: 'PORT', required: false, format: 'number' },
+    { name: 'NODE_ENV', required: false, format: 'production/development' }
+  ];
+  
+  let allCriticalVarsValid = true;
+  
+  criticalVars.forEach(variable => {
+    const value = process.env[variable.name];
+    const isSet = !!value;
+    const isValid = validateVariable(variable.name, value);
+    
+    const status = isSet ? (isValid ? '✅ SET & VALID' : '⚠️ SET & INVALID') : 
+                 (variable.required ? '❌ MISSING' : 'ℹ️  NOT SET');
+    
+    console.log(`   ${variable.name}: ${status}`);
+    
+    if (isSet) {
+      const displayValue = variable.name === 'PRIVATE_KEY' ? 
+        '***' + value.substring(0, 8) + '...' + value.substring(56) + '***' : 
+        value;
+      console.log(`        Value: ${displayValue}`);
+      console.log(`        Expected: ${variable.format}`);
+    }
+    
+    if (variable.required && (!isSet || !isValid)) {
+      allCriticalVarsValid = false;
+    }
+  });
+  
+  // System information
+  console.log(`\n💻 SYSTEM INFORMATION:`);
+  console.log(`   Memory: ${Math.round(process.memoryUsage().heapUsed / 1024 / 1024)}MB used`);
+  console.log(`   Uptime: ${Math.round(process.uptime())}s`);
+  console.log(`   PID: ${process.pid}`);
+  
+  // Deployment status summary
+  console.log(`\n📊 DEPLOYMENT STATUS:`);
+  if (allCriticalVarsValid) {
+    console.log('   ✅ READY FOR DEPLOYMENT - All critical variables are valid');
+  } else {
+    console.log('   ❌ DEPLOYMENT BLOCKED - Fix environment variables above');
+    console.log('\n💡 QUICK FIXES:');
+    console.log('   - PRIVATE_KEY: Must be 64 hex characters (no 0x prefix)');
+    console.log('   - TOKEN_ADDRESS: Must start with 0x and be 42 characters total');
+    console.log('   - BSC_RPC_URL: Use https://bsc-dataseed.binance.org/');
+    console.log('   - Check Render dashboard → Environment Variables');
+  }
+  
+  console.log('\n' + '='.repeat(80));
+  
+  return allCriticalVarsValid;
+}
+
+function validateVariable(name, value) {
+  if (!value) return false;
+  
+  switch (name) {
+    case 'PRIVATE_KEY':
+      return /^[a-fA-F0-9]{64}$/.test(value.trim());
+    case 'TOKEN_ADDRESS':
+      return /^0x[a-fA-F0-9]{40}$/.test(value.trim());
+    case 'BSC_RPC_URL':
+      return value.includes('https://');
+    case 'PORT':
+      return !isNaN(parseInt(value));
+    case 'NODE_ENV':
+      return ['production', 'development'].includes(value);
+    default:
+      return true;
+  }
+}
+
 // Enhanced environment variable loading and validation
 function loadAndValidateEnvironment() {
   // Load .env file in development
@@ -15,45 +109,13 @@ function loadAndValidateEnvironment() {
     console.log('🔧 Running in production mode - using Render environment variables');
   }
 
-  // Validate required environment variables
-  const requiredEnvVars = ['PRIVATE_KEY', 'TOKEN_ADDRESS', 'BSC_RPC_URL'];
-  const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
+  // Print deployment debug summary immediately
+  const deploymentReady = printDeploymentDebugSummary();
   
-  if (missingVars.length > 0) {
-    console.error('❌ CRITICAL: Missing required environment variables:', missingVars);
-    console.error('   Please set these variables in your Render dashboard');
+  if (!deploymentReady) {
+    console.error('\n❌ DEPLOYMENT FAILED: Critical environment variables are missing or invalid');
+    console.error('   Please fix the issues above and redeploy');
     process.exit(1);
-  }
-
-  // Enhanced environment variable logging
-  console.log('🔑 Environment variables status:');
-  console.log(`   - NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
-  console.log(`   - PRIVATE_KEY: ${process.env.PRIVATE_KEY ? '***SET (64 chars)***' : 'NOT SET'}`);
-  console.log(`   - TOKEN_ADDRESS: ${process.env.TOKEN_ADDRESS || 'NOT SET'}`);
-  console.log(`   - BSC_RPC_URL: ${process.env.BSC_RPC_URL ? 'SET' : 'NOT SET'}`);
-  console.log(`   - PORT: ${process.env.PORT || 'NOT SET (will use 5000)'}`);
-  
-  // Validate PRIVATE_KEY format (should be 64 hex chars, no 0x prefix)
-  if (process.env.PRIVATE_KEY) {
-    const privateKey = process.env.PRIVATE_KEY.trim();
-    const isValidPrivateKey = /^[a-fA-F0-9]{64}$/.test(privateKey);
-    if (!isValidPrivateKey) {
-      console.error('❌ INVALID PRIVATE_KEY: Must be exactly 64 hex characters (no 0x prefix)');
-      console.error('   Current length:', privateKey.length);
-      process.exit(1);
-    }
-    console.log('   ✓ PRIVATE_KEY format is valid');
-  }
-
-  // Validate TOKEN_ADDRESS format (should start with 0x and be 42 chars)
-  if (process.env.TOKEN_ADDRESS) {
-    const tokenAddress = process.env.TOKEN_ADDRESS.trim();
-    const isValidAddress = /^0x[a-fA-F0-9]{40}$/.test(tokenAddress);
-    if (!isValidAddress) {
-      console.error('❌ INVALID TOKEN_ADDRESS: Must be a valid Ethereum address (0x...)');
-      process.exit(1);
-    }
-    console.log('   ✓ TOKEN_ADDRESS format is valid');
   }
 
   console.log('✅ All environment variables validated successfully');
