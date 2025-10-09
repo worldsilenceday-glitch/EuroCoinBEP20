@@ -1,44 +1,30 @@
-services:
-  # Backend API Service
-  - type: web
-    name: eurocoin-backend
-    env: node
-    plan: free
-    buildCommand: npm install && npx hardhat compile
-    startCommand: npm start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PRIVATE_KEY
-        fromService:
-          name: eurocoin-backend
-          type: env
-          key: PRIVATE_KEY
-      - key: BSC_TESTNET_RPC_URL
-        fromService:
-          name: eurocoin-backend
-          type: env
-          key: BSC_TESTNET_RPC_URL
-      - key: CONTRACT_ADDRESS
-        fromService:
-          name: eurocoin-backend
-          type: env
-          key: CONTRACT_ADDRESS
+# render.yaml - EuroCoinBEP20 Deployment Configuration
 
-  # Frontend DApp Service
+services:
   - type: web
-    name: eurocoin-frontend
-    env: node
+    name: EuroCoinBEP20
+    env: docker
     plan: free
-    buildCommand: cd frontend && npm install && npm run build
-    startCommand: cd frontend && npm start
+    region: oregon
+    branch: main
+    buildCommand: npm install
+    startCommand: node backend/server.js
     envVars:
+      - key: PRIVATE_KEY
+        value: "5d6fb02ced18b8086891fea02d4752048f3826422f36fd92e7e01015403e37e5"
+        sync: false
+      - key: TOKEN_ADDRESS
+        value: "0x408Dd61cf9B364550Ab47a10F3f32d3754d9F38A"
+        sync: false
+      - key: BSC_RPC_URL
+        value: "https://data-seed-prebsc-1-s1.binance.org:8545/"
+        sync: false
+      - key: PORT
+        value: "5000"
+        sync: false
       - key: NODE_ENV
-        value: production
-      - key: NEXT_PUBLIC_API_URL
-        value: https://eurocoin-backend.onrender.com
-      - key: NEXT_PUBLIC_CONTRACT_ADDRESS
-        fromService:
-          name: eurocoin-backend
-          type: env
-          key: CONTRACT_ADDRESS
+        value: "production"
+        sync: false
+      - key: BSCSCAN_API_KEY
+        value: "your_bscscan_api_key"
+        sync: false
