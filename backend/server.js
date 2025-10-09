@@ -5,21 +5,62 @@ const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
 const compression = require('compression');
 
-// Load environment variables
-if (process.env.NODE_ENV !== 'production') {
-  require('dotenv').config();
-} else {
-  // In production (Render), environment variables are already set
-  console.log('🔧 Running in production mode - using Render environment variables');
+// Enhanced environment variable loading and validation
+function loadAndValidateEnvironment() {
+  // Load .env file in development
+  if (process.env.NODE_ENV !== 'production') {
+    require('dotenv').config();
+    console.log('🔧 Running in development mode - loaded .env file');
+  } else {
+    console.log('🔧 Running in production mode - using Render environment variables');
+  }
+
+  // Validate required environment variables
+  const requiredEnvVars = ['PRIVATE_KEY', 'TOKEN_ADDRESS', 'BSC_RPC_URL'];
+  const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
+  
+  if (missingVars.length > 0) {
+    console.error('❌ CRITICAL: Missing required environment variables:', missingVars);
+    console.error('   Please set these variables in your Render dashboard');
+    process.exit(1);
+  }
+
+  // Enhanced environment variable logging
+  console.log('🔑 Environment variables status:');
+  console.log(`   - NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
+  console.log(`   - PRIVATE_KEY: ${process.env.PRIVATE_KEY ? '***SET (64 chars)***' : 'NOT SET'}`);
+  console.log(`   - TOKEN_ADDRESS: ${process.env.TOKEN_ADDRESS || 'NOT SET'}`);
+  console.log(`   - BSC_RPC_URL: ${process.env.BSC_RPC_URL ? 'SET' : 'NOT SET'}`);
+  console.log(`   - PORT: ${process.env.PORT || 'NOT SET (will use 5000)'}`);
+  
+  // Validate PRIVATE_KEY format (should be 64 hex chars, no 0x prefix)
+  if (process.env.PRIVATE_KEY) {
+    const privateKey = process.env.PRIVATE_KEY.trim();
+    const isValidPrivateKey = /^[a-fA-F0-9]{64}$/.test(privateKey);
+    if (!isValidPrivateKey) {
+      console.error('❌ INVALID PRIVATE_KEY: Must be exactly 64 hex characters (no 0x prefix)');
+      console.error('   Current length:', privateKey.length);
+      process.exit(1);
+    }
+    console.log('   ✓ PRIVATE_KEY format is valid');
+  }
+
+  // Validate TOKEN_ADDRESS format (should start with 0x and be 42 chars)
+  if (process.env.TOKEN_ADDRESS) {
+    const tokenAddress = process.env.TOKEN_ADDRESS.trim();
+    const isValidAddress = /^0x[a-fA-F0-9]{40}$/.test(tokenAddress);
+    if (!isValidAddress) {
+      console.error('❌ INVALID TOKEN_ADDRESS: Must be a valid Ethereum address (0x...)');
+      process.exit(1);
+    }
+    console.log('   ✓ TOKEN_ADDRESS format is valid');
+  }
+
+  console.log('✅ All environment variables validated successfully');
 }
 
-// Debug environment variables (remove in production if needed)
-console.log('🔑 Environment variables status:');
-console.log(`   - NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
-console.log(`   - PRIVATE_KEY: ${process.env.PRIVATE_KEY ? '***SET***' : 'NOT SET'}`);
-console.log(`   - TOKEN_ADDRESS: ${process.env.TOKEN_ADDRESS || 'NOT SET'}`);
-console.log(`   - BSC_RPC_URL: ${process.env.BSC_RPC_URL ? 'SET' : 'NOT SET'}`);
-console.log(`   - PORT: ${process.env.PORT || 'NOT SET'}`);
+// Load and validate environment variables
+loadAndValidateEnvironment();
 
 const balanceRoutes = require('./routes/balance');
 const transferRoutes = require('./routes/transfer');
