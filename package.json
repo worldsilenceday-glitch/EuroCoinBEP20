@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "EuroCoin BEP-20 Token on Binance Smart Chain",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "test": "npx hardhat test",
     "compile": "npx hardhat compile",
