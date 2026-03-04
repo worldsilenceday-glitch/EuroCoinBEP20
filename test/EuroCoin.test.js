@@ -1,5 +1,6 @@
 import { expect } from "chai";
-import { ethers } from "hardhat";
+import hre from "hardhat";
+const { ethers } = hre;
 
 describe("EuroCoin", function () {
   let EuroCoin;
@@ -62,7 +63,7 @@ describe("EuroCoin", function () {
       const initialOwnerBalance = await euroCoin.balanceOf(owner.address);
       await expect(
         euroCoin.connect(addr1).transfer(owner.address, 1)
-      ).to.be.revertedWith("ERC20InsufficientBalance");
+      ).to.be.revertedWithCustomError(euroCoin, "ERC20InsufficientBalance");
 
       expect(await euroCoin.balanceOf(owner.address)).to.equal(initialOwnerBalance);
     });
@@ -104,7 +105,7 @@ describe("EuroCoin", function () {
     it("Should not allow non-owner to mint tokens", async function () {
       await expect(
         euroCoin.connect(addr1).mint(addr1.address, mintAmount)
-      ).to.be.revertedWith("Ownable: caller is not the owner");
+      ).to.be.revertedWithCustomError(euroCoin, "OwnableUnauthorizedAccount");
     });
 
     it("Should emit TokensMinted event", async function () {
@@ -117,7 +118,7 @@ describe("EuroCoin", function () {
       await euroCoin.pause();
       await expect(
         euroCoin.mint(addr1.address, mintAmount)
-      ).to.be.revertedWith("EnforcedPause");
+      ).to.be.revertedWithCustomError(euroCoin, "EnforcedPause");
     });
   });
 
@@ -149,14 +150,14 @@ describe("EuroCoin", function () {
       const balance = await euroCoin.balanceOf(addr1.address);
       await expect(
         euroCoin.connect(addr1).burn(balance + 1n)
-      ).to.be.revertedWith("ERC20InsufficientBalance");
+      ).to.be.revertedWithCustomError(euroCoin, "ERC20InsufficientBalance");
     });
 
     it("Should not allow burning when contract is paused", async function () {
       await euroCoin.pause();
       await expect(
         euroCoin.connect(addr1).burn(burnAmount)
-      ).to.be.revertedWith("EnforcedPause");
+      ).to.be.revertedWithCustomError(euroCoin, "EnforcedPause");
     });
   });
 
@@ -172,14 +173,14 @@ describe("EuroCoin", function () {
     it("Should not allow non-owner to pause", async function () {
       await expect(
         euroCoin.connect(addr1).pause()
-      ).to.be.revertedWith("Ownable: caller is not the owner");
+      ).to.be.revertedWithCustomError(euroCoin, "OwnableUnauthorizedAccount");
     });
 
     it("Should not allow non-owner to unpause", async function () {
       await euroCoin.pause();
       await expect(
         euroCoin.connect(addr1).unpause()
-      ).to.be.revertedWith("Ownable: caller is not the owner");
+      ).to.be.revertedWithCustomError(euroCoin, "OwnableUnauthorizedAccount");
     });
 
     it("Should emit ContractPaused and ContractUnpaused events", async function () {
@@ -196,7 +197,7 @@ describe("EuroCoin", function () {
       await euroCoin.pause();
       await expect(
         euroCoin.transfer(addr1.address, 100)
-      ).to.be.revertedWith("EnforcedPause");
+      ).to.be.revertedWithCustomError(euroCoin, "EnforcedPause");
     });
 
     it("Should allow transfers when unpaused", async function () {
@@ -218,13 +219,13 @@ describe("EuroCoin", function () {
     it("Should handle transfers to zero address", async function () {
       await expect(
         euroCoin.transfer(ethers.ZeroAddress, 100)
-      ).to.be.revertedWith("ERC20InvalidReceiver");
+      ).to.be.revertedWithCustomError(euroCoin, "ERC20InvalidReceiver");
     });
 
     it("Should handle transfers from zero address", async function () {
       await expect(
         euroCoin.connect(addr1).transferFrom(ethers.ZeroAddress, addr2.address, 100)
-      ).to.be.revertedWith("ERC20InsufficientAllowance");
+      ).to.be.revertedWithCustomError(euroCoin, "ERC20InsufficientAllowance");
     });
 
     it("Should handle maximum supply correctly", async function () {

@@ -4,7 +4,7 @@ import "@nomicfoundation/hardhat-toolbox";
 dotenvConfig();
 
 export default {
-  solidity: "0.8.20",
+  solidity: "0.8.26",
   networks: {
     localhost: {
       url: "http://127.0.0.1:8545",
